@@ -1,0 +1,13 @@
+{
+  "account_totals_cents": {
+    "a": 2000,
+    "b": 500
+  },
+  "statuses": [
+    "accepted",
+    "accepted",
+    "duplicate",
+    "dead-letter",
+    "accepted"
+  ]
+}
