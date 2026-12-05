@@ -40,8 +40,16 @@ class Ledger:
         self.db.executescript('CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, account TEXT, cents INTEGER); CREATE TABLE IF NOT EXISTS dead(id TEXT, reason TEXT);')
     def ingest(self,e):
         with self.db:
-            if not isinstance(e.get('cents'),int) or isinstance(e.get('cents'),bool) or e['cents']<=0 or not e.get('id') or not e.get('account'):
-                self.db.execute('INSERT INTO dead VALUES(?,?)',(str(e.get('id')),'invalid event')); return 'dead-letter'
+            if not isinstance(e, dict):
+                self.db.execute('INSERT INTO dead VALUES(?,?)', (None, 'invalid event'))
+                return 'dead-letter'
+            event_id, account, cents = e.get('id'), e.get('account'), e.get('cents')
+            if (not isinstance(event_id, str) or not event_id.strip()
+                    or not isinstance(account, str) or not account.strip()
+                    or type(cents) is not int or not 0 < cents <= 2**63 - 1):
+                self.db.execute('INSERT INTO dead VALUES(?,?)',
+                                (event_id if isinstance(event_id, str) else None, 'invalid event'))
+                return 'dead-letter'
             cur=self.db.execute('INSERT OR IGNORE INTO events VALUES(?,?,?)',(e['id'],e['account'],e['cents']))
             return 'accepted' if cur.rowcount else 'duplicate'
     def totals(self): return dict(self.db.execute('SELECT account,SUM(cents) FROM events GROUP BY account'))
